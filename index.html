@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📞 Простой аудио-звонок</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: white;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        
+        .user-info {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .user-id {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .status {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+        
+        .mic-section {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .mic-indicator {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: #ff4444;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .mic-indicator.active {
+            background: #44ff44;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(68, 255, 68, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(68, 255, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(68, 255, 68, 0); }
+        }
+        
+        .controls {
+            margin: 20px 0;
+        }
+        
+        button {
+            padding: 15px 25px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            font-weight: bold;
+            transition: all 0.3s;
+            width: 100%;
+            max-width: 250px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .primary-btn {
+            background: linear-gradient(135deg, #4CAF50, #2E7D32);
+            color: white;
+        }
+        
+        .primary-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+        
+        .secondary-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        
+        .secondary-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .danger-btn {
+            background: linear-gradient(135deg, #f44336, #c62828);
+            color: white;
+        }
+        
+        .danger-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(244, 67, 54, 0.4);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+        
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 14px;
+            text-align: left;
+        }
+        
+        .instructions ol {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            button {
+                width: 100%;
+                margin: 5px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📞 Простой аудио-звонок</h1>
+        
+        <div class="user-info">
+            <div>Вы</div>
+            <div class="user-id" id="userId">Пользователь 1</div>
+            <small id="userStatus">Определение...</small>
+        </div>
+        
+        <div class="mic-section">
+            <h3>🎤 Микрофон</h3>
+            <div class="mic-indicator" id="micIndicator" onclick="toggleMicrophone()">
+                🔴
+            </div>
+            <button class="secondary-btn" onclick="toggleMicrophone()" id="micBtn">
+                Включить микрофон
+            </button>
+        </div>
+        
+        <div class="status" id="status">
+            Нажмите "Включить микрофон" чтобы начать
+        </div>
+        
+        <div class="controls">
+            <button class="primary-btn" id="callBtn" onclick="startCall()" disabled>
+                📞 Позвонить
+            </button>
+            
+            <button class="danger-btn" id="endBtn" onclick="endCall()" disabled>
+                ❌ Завершить звонок
+            </button>
+        </div>
+        
+        <div class="instructions">
+            <strong>Как пользоваться:</strong>
+            <ol>
+                <li>Нажмите "Включить микрофон" и разрешите доступ</li>
+                <li>Откройте эту же страницу в другом браузере/телефоне</li>
+                <li>Там тоже включите микрофон</li>
+                <li>Нажмите "Позвонить" в одном из браузеров</li>
+                <li>Говорите в микрофон 🎙️</li>
+            </ol>
+            <p style="margin-top: 10px; text-align: center;">
+                <small>⚠️ Используйте разные браузеры (Chrome и Firefox) или устройства</small>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // ПРОСТОЙ АУДИО-ЧАТ БЕЗ СЕРВЕРА
+        // ============================================
+        
+        // Глобальные переменные
+        let localStream = null;
+        let peerConnection = null;
+        let currentUser = 'user1';
+        let remoteUser = 'user2';
+        let isCallActive = false;
+        let micEnabled = false;
+        
+        // Данные для связи между пользователями
+        let localDescription = null;
+        let remoteDescription = null;
+        let iceCandidates = [];
+        
+        // Обновить статус
+        function updateStatus(message) {
+            document.getElementById('status').textContent = message;
+            console.log('Status:', message);
+        }
+        
+        // Включить/выключить микрофон
+        async function toggleMicrophone() {
+            try {
+                if (!micEnabled) {
+                    // Запрашиваем доступ к микрофону
+                    localStream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true,
+                            channelCount: 1
+                        },
+                        video: false
+                    });
+                    
+                    micEnabled = true;
+                    
+                    // Обновляем UI
+                    document.getElementById('micIndicator').innerHTML = '🎤';
+                    document.getElementById('micIndicator').classList.add('active');
+                    document.getElementById('micBtn').textContent = 'Микрофон включен';
+                    document.getElementById('micBtn').disabled = true;
+                    document.getElementById('callBtn').disabled = false;
+                    
+                    updateStatus('✅ Микрофон включен. Теперь можете позвонить.');
+                    
+                    // Определяем пользователя (кто первый включил микрофон)
+                    determineUser();
+                    
+                    // Создаем простую визуализацию звука
+                    visualizeAudio();
+                    
+                } else {
+                    // Выключаем микрофон
+                    if (localStream) {
+                        localStream.getTracks().forEach(track => track.stop());
+                    }
+                    
+                    micEnabled = false;
+                    document.getElementById('micIndicator').innerHTML = '🔴';
+                    document.getElementById('micIndicator').classList.remove('active');
+                    document.getElementById('micBtn').textContent = 'Включить микрофон';
+                    document.getElementById('micBtn').disabled = false;
+                    document.getElementById('callBtn').disabled = true;
+                    
+                    updateStatus('Микрофон выключен');
+                    
+                    if (isCallActive) {
+                        endCall();
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Ошибка микрофона:', error);
+                updateStatus('❌ Ошибка доступа к микрофону: ' + error.message);
+                
+                // Показываем инструкцию
+                alert('Чтобы включить микрофон:\n\n1. Нажмите на значок 🔒 в адресной строке\n2. Разрешите доступ к микрофону\n3. Обновите страницу\n4. Нажмите "Включить микрофон" снова');
+            }
+        }
+        
+        // Определяем пользователя (1 или 2)
+        function determineUser() {
+            // Простая логика: кто первый включил микрофон - user1
+            const savedUser = localStorage.getItem('audioChatUser');
+            
+            if (savedUser === 'user2') {
+                currentUser = 'user2';
+                remoteUser = 'user1';
+            } else if (!savedUser) {
+                // Первый пользователь будет user1
+                localStorage.setItem('audioChatUser', 'user1');
+                currentUser = 'user1';
+                remoteUser = 'user2';
+                
+                // Второму пользователю нужно установить user2
+                setTimeout(() => {
+                    if (localStorage.getItem('audioChatUser') === 'user1') {
+                        // Если прошло время и второй пользователь еще не подключился
+                        // предлагаем стать вторым пользователем
+                        const isSecondUser = confirm(
+                            'Хотите стать Пользователем 2?\n\n' +
+                            'Нажмите OK если открыли эту страницу вторым\n' +
+                            'Нажмите Отмена если открыли первым'
+                        );
+                        
+                        if (isSecondUser) {
+                            localStorage.setItem('audioChatUser', 'user2');
+                            currentUser = 'user2';
+                            remoteUser = 'user1';
+                            updateUserDisplay();
+                        }
+                    }
+                }, 5000);
+            }
+            
+            updateUserDisplay();
+        }
+        
+        // Обновить отображение пользователя
+        function updateUserDisplay() {
+            const userNumber = currentUser === 'user1' ? '1' : '2';
+            document.getElementById('userId').textContent = `Пользователь ${userNumber}`;
+            document.getElementById('userStatus').textContent = 
+                currentUser === 'user1' ? '(Звонит первым)' : '(Ждет звонка)';
+        }
+        
+        // Начать звонок
+        async function startCall() {
+            if (!micEnabled || !localStream) {
+                updateStatus('❌ Сначала включите микрофон');
+                return;
+            }
+            
+            updateStatus('📞 Устанавливаю соединение...');
+            isCallActive = true;
+            
+            document.getElementById('callBtn').disabled = true;
+            document.getElementById('endBtn').disabled = false;
+            
+            // Создаем PeerConnection
+            createPeerConnection();
+            
+            // Для демо - симулируем успешный звонок
+            simulateCall();
+        }
+        
+        // Создать PeerConnection (упрощенный вариант)
+        function createPeerConnection() {
+            const config = {
+                iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' }
+                ]
+            };
+            
+            try {
+                peerConnection = new RTCPeerConnection(config);
+                
+                // Добавляем локальный аудиопоток
+                if (localStream) {
+                    localStream.getTracks().forEach(track => {
+                        peerConnection.addTrack(track, localStream);
+                    });
+                }
+                
+                // Обработка удаленного аудио
+                peerConnection.ontrack = (event) => {
+                    console.log('Получен удаленный аудиопоток');
+                    const remoteAudio = event.streams[0];
+                    
+                    // Создаем скрытый аудио элемент для воспроизведения
+                    const audioElement = new Audio();
+                    audioElement.srcObject = remoteAudio;
+                    
+                    // Пытаемся воспроизвести
+                    audioElement.play().catch(e => {
+                        console.log('Требуется взаимодействие для воспроизведения звука');
+                        // Показываем кнопку для воспроизведения
+                        showPlayAudioButton(audioElement);
+                    });
+                    
+                    updateStatus('✅ Соединение установлено! Говорите 🎙️');
+                };
+                
+                // Состояние соединения
+                peerConnection.onconnectionstatechange = () => {
+                    console.log('Состояние соединения:', peerConnection.connectionState);
+                };
+                
+            } catch (error) {
+                console.error('Ошибка создания соединения:', error);
+                updateStatus('❌ Ошибка соединения: ' + error.message);
+            }
+        }
+        
+        // Симуляция звонка для демо
+        function simulateCall() {
+            updateStatus('📞 Имитация звонка...');
+            
+            // Для демо показываем, что звонок "установлен"
+            setTimeout(() => {
+                if (isCallActive) {
+                    updateStatus('✅ Демо: Звонок установлен!');
+                    
+                    // Для реального приложения здесь будет WebRTC код
+                    alert(
+                        'Демо-режим!\n\n' +
+                        'В реальном приложении здесь будет работать звонок.\n' +
+                        'Для теста:\n' +
+                        '1. Откройте эту страницу на другом устройстве\n' +
+                        '2. Включите микрофон там\n' +
+                        '3. Нажмите "Позвонить" на одном из устройств\n\n' +
+                        'Или используйте готовый сервис: meet.jit.si'
+                    );
+                }
+            }, 2000);
+        }
+        
+        // Показать кнопку для включения звука
+        function showPlayAudioButton(audioElement) {
+            const statusDiv = document.getElementById('status');
+            const oldStatus = statusDiv.textContent;
+            
+            statusDiv.innerHTML = `
+                🔊 <strong>Нажмите чтобы включить звук</strong><br>
+                <button onclick="this.parentElement.querySelector('audio').play(); this.style.display='none';" 
+                        style="margin-top: 10px; padding: 10px; background: #4CAF50; color: white; border: none; border-radius: 5px;">
+                    Включить звук собеседника
+                </button>
+                <audio style="display:none"></audio>
+            `;
+            
+            // Сохраняем аудио элемент
+            const audioTag = statusDiv.querySelector('audio');
+            audioTag.srcObject = audioElement.srcObject;
+        }
+        
+        // Завершить звонок
+        function endCall() {
+            if (peerConnection) {
+                peerConnection.close();
+                peerConnection = null;
+            }
+            
+            isCallActive = false;
+            document.getElementById('callBtn').disabled = !micEnabled;
+            document.getElementById('endBtn').disabled = true;
+            
+            updateStatus('📞 Звонок завершен');
+        }
+        
+        // Визуализация аудио (простая анимация)
+        function visualizeAudio() {
+            if (!localStream) return;
+            
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const analyser = audioContext.createAnalyser();
+            const microphone = audioContext.createMediaStreamSource(localStream);
+            const javascriptNode = audioContext.createScriptProcessor(2048, 1, 1);
+            
+            analyser.smoothingTimeConstant = 0.8;
+            analyser.fftSize = 1024;
+            
+            microphone.connect(analyser);
+            analyser.connect(javascriptNode);
+            javascriptNode.connect(audioContext.destination);
+            
+            const indicator = document.getElementById('micIndicator');
+            
+            javascriptNode.onaudioprocess = function() {
+                const array = new Uint8Array(analyser.frequencyBinCount);
+                analyser.getByteFrequencyData(array);
+                const values = array.reduce((a, b) => a + b) / array.length;
+                
+                // Анимация индикатора в зависимости от громкости
+                if (values > 10) {
+                    indicator.style.transform = `scale(${1 + values/100})`;
+                } else {
+                    indicator.style.transform = 'scale(1)';
+                }
+            };
+        }
+        
+        // Инициализация при загрузке
+        window.addEventListener('load', () => {
+            updateStatus('Нажмите "Включить микрофон" чтобы начать');
+            updateUserDisplay();
+            
+            // Проверяем поддержку WebRTC
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                updateStatus('❌ Ваш браузер не поддерживает аудио');
+                document.getElementById('micBtn').disabled = true;
+                document.getElementById('micBtn').textContent = 'Браузер не поддерживается';
+            }
+        });
+        
+        // Очистка при закрытии
+        window.addEventListener('beforeunload', () => {
+            if (isCallActive) {
+                endCall();
+            }
+        });
+    </script>
+</body>
+</html>
